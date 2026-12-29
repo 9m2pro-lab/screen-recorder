@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Perakam Skrin</title>
+<style>
+  :root{color-scheme:light dark;--bg:#f5f6f8;--kad:#fff;--teks:#16181d;--lemah:#667085;--garis:#e4e7ec;--aksen:#4f46e5;--rakam:#e5484d}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1014;--kad:#181b21;--teks:#eceef2;--lemah:#98a2b3;--garis:#2a2f38;--aksen:#818cf8}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--teks);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+  h2{font-size:.75rem;margin:0 0 6px;color:var(--lemah);text-transform:uppercase;letter-spacing:.08em}
+  .lencana{display:flex;align-items:center;gap:8px;padding:6px 14px;border:1px solid var(--garis);border-radius:99px;background:var(--kad);font-variant-numeric:tabular-nums;font-weight:600}
+  .lencana i{width:9px;height:9px;border-radius:50%;background:var(--lemah)}
+  .merakam .lencana{border-color:var(--rakam);color:var(--rakam)}
+  .merakam .lencana i{background:var(--rakam);animation:kelip 1.2s infinite}
+  @keyframes kelip{50%{opacity:.25}}
+  .kad{background:var(--kad);border:1px solid var(--garis);border-radius:12px;padding:16px;box-shadow:0 1px 3px #0000000d}
+  #pentas{position:relative;touch-action:none;user-select:none;border-radius:10px;background:#0b0c0f}
+  video{display:block;width:100%;aspect-ratio:16/9;border-radius:10px}
+  #kosong{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#98a2b3;padding:20px;pointer-events:none}
+  #kosong b{display:block;color:#eceef2;font-size:1.05rem}
+  .ada #kosong{display:none}
+  #pentas.pilih{cursor:crosshair;overflow:hidden}
+  #kotak{position:absolute;border:2px solid #facc15;box-shadow:0 0 0 9999px #0009;pointer-events:none}
+  .baris{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  #panel{margin-bottom:12px}
+  .kawal{justify-content:center;margin-top:16px}
+  button,.dl{font:inherit;font-weight:600;padding:10px 20px;border:1px solid var(--garis);border-radius:99px;background:var(--kad);color:var(--teks);cursor:pointer;text-decoration:none;transition:filter .15s,transform .1s}
+  button:hover:not(:disabled),.dl:hover{filter:brightness(1.1);border-color:var(--aksen)}
+  button:active:not(:disabled){transform:scale(.97)}
+  button:disabled{opacity:.4;cursor:default}
+  :focus-visible{outline:2px solid var(--aksen);outline-offset:2px}
+  #mula{background:var(--rakam);border-color:var(--rakam);color:#fff;min-width:170px}
+  #sahkan,.dl{background:var(--aksen);border-color:var(--aksen);color:#fff}
+  .merakam #mula{display:none}
+  body:not(.merakam) #jeda,body:not(.merakam) #henti{display:none}
+  #status{margin:10px 0 0;text-align:center;color:var(--lemah)}
+  .medan{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;cursor:pointer}
+  .medan+.medan{border-top:1px solid var(--garis)}
+  .medan small{display:block;color:var(--lemah);font-size:.8rem}
+  input[type=checkbox]{appearance:none;flex:none;width:40px;height:23px;margin:0;border-radius:99px;background:var(--garis);position:relative;cursor:pointer;transition:background .2s}
+  input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .2s}
+  input:checked{background:var(--aksen)!important}
+  input:checked::after{transform:translateX(17px)}
+  input:disabled,select:disabled{opacity:.45;cursor:default}
+  select{font:inherit;font-size:.9rem;padding:6px 8px;border:1px solid var(--garis);border-radius:8px;background:var(--kad);color:var(--teks)}
+  #detik,#detik:hover{position:absolute;inset:0;width:100%;border:0;border-radius:10px;background:#000a;color:#fff;font-size:6rem;filter:none}
+  [hidden]{display:none!important}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  .app{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+  .sisi{background:var(--kad);border-right:1px solid var(--garis);padding:18px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+  .jenama{display:flex;align-items:center;gap:10px;font-weight:700;padding:0 10px 18px}
+  .jenama i{width:26px;height:26px;border-radius:8px;background:var(--aksen);box-shadow:inset 0 0 0 7px var(--aksen),inset 0 0 0 13px #fff}
+  .nav{display:flex;gap:10px;align-items:center;text-align:left;border:0;border-radius:8px;background:none;padding:9px 12px;font-weight:500;color:var(--lemah)}
+  .nav[aria-current]{background:color-mix(in srgb,var(--aksen) 12%,transparent);color:var(--aksen)}
+  .nav b{margin-left:auto;font-size:.75rem;background:var(--garis);color:var(--teks);border-radius:99px;padding:0 8px}
+  .kaki{margin:auto 10px 0;font-size:.78rem;color:var(--lemah)}
+  .utama{min-width:0}
+  header{display:flex;justify-content:space-between;align-items:center;height:64px;padding:0 24px;background:var(--kad);border-bottom:1px solid var(--garis)}
+  h1{font-size:1.1rem;margin:0}
+  .paparan{padding:24px;max-width:1280px;margin:0 auto}
+  .studio{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+  .tetapan{padding:0 16px}
+  details+details{border-top:1px solid var(--garis)}
+  summary{cursor:pointer;padding:14px 0;font-weight:600}
+  details[open]{padding-bottom:6px}
+  .rekod{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--garis)}
+  .rekod span{flex:1;min-width:220px;overflow-wrap:anywhere}
+  .rekod small{display:block;color:var(--lemah)}
+  .rekod button,.rekod .dl{padding:6px 14px;font-size:.85rem}
+  .nota{margin:0 0 12px;color:var(--lemah)}
+  #bantuan h2{margin-top:14px}
+  @media (max-width:1000px){.studio{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:720px){
+    .app{display:block}
+    .sisi{position:static;height:auto;flex-direction:row;flex-wrap:wrap;border:0;padding:12px}
+    .jenama{width:100%;padding-bottom:6px}.kaki{display:none}
+    .paparan{padding:12px}header{padding:0 16px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+<nav class="sisi">
+  <div class="jenama"><i></i>Perakam Skrin</div>
+  <button class="nav" data-paparan="studio" aria-current="page">◉ Studio</button>
+  <button class="nav" data-paparan="pustaka">▤ Rakaman <b id="bil">0</b></button>
+  <button class="nav" data-paparan="bantuan">? Bantuan</button>
+  <p class="kaki">Rakaman diproses dalam pelayar anda dan tidak dimuat naik.</p>
+</nav>
+<div class="utama">
+  <header>
+    <h1 id="tajuk">Studio</h1>
+    <div class="lencana"><i></i><span id="masa">00:00</span></div>
+  </header>
+  <section class="paparan studio" id="studio">
+    <div class="kad pentas-kad">
+      <div class="baris" id="panel" hidden>
+        <button id="sahkan" disabled>Rakam kawasan ini</button>
+        <button id="batal">Batal</button>
+        <span id="saiz"></span>
+      </div>
+      <div id="pentas">
+        <video id="video" playsinline></video>
+        <div id="kosong"><span><b>Sedia untuk merakam</b>Pratonton akan muncul di sini</span></div>
+        <div id="kotak" hidden></div>
+        <button id="detik" hidden title="Klik untuk batal"></button>
+      </div>
+      <div class="baris kawal">
+        <button id="mula">● Mula rakam</button>
+        <button id="jeda" disabled>Jeda</button>
+        <button id="henti" disabled>■ Henti</button>
+        <button id="apung" hidden>⧉ Kawalan terapung</button>
+      </div>
+      <p id="status" role="status">Tekan "Mula rakam", kemudian pilih skrin, tetingkap atau tab.</p>
+      <div class="baris kawal" id="hasil"></div>
+    </div>
+    <aside class="kad tetapan">
+<details open><summary>Sumber</summary>
+      <label class="medan"><span>Bunyi sistem / tab<small>Audio daripada komputer</small></span><input type="checkbox" id="bunyi" checked></label>
+      <label class="medan"><span>Mikrofon<small>Rakam suara anda</small></span><input type="checkbox" id="mik"></label>
+      <label class="medan"><span>Pilih kawasan<small>Rakam sebahagian skrin sahaja</small></span><input type="checkbox" id="kawasan"></label>
+</details>
+<details open><summary>Ciri tambahan</summary>
+      <label class="medan"><span>Kiraan detik<small>3-2-1 sebelum mula</small></span><input type="checkbox" id="kira" checked></label>
+      <label class="medan"><span>Webcam<small>Wajah anda di penjuru video</small></span><input type="checkbox" id="kamera"></label>
+      <label class="medan">Kedudukan webcam <select id="penjuru">
+        <option value="kanan-bawah">Kanan bawah</option><option value="kiri-bawah">Kiri bawah</option>
+        <option value="kanan-atas">Kanan atas</option><option value="kiri-atas">Kiri atas</option>
+      </select></label>
+</details>
+<details><summary>Kualiti</summary>
+      <label class="medan">Video <select id="kualiti">
+        <option value="2500000">Jimat (2.5 Mbps)</option>
+        <option value="5000000" selected>Standard (5 Mbps)</option>
+        <option value="16000000">Tinggi (16 Mbps)</option>
+      </select></label>
+      <label class="medan">Kadar bingkai <select id="fps"><option value="30" selected>30 fps</option><option value="60">60 fps</option></select></label>
+      <label class="medan"><span>Pemprosesan suara<small>Matikan untuk muzik</small></span><input type="checkbox" id="proses" checked></label>
+</details>
+    </aside>
+  </section>
+  <section class="paparan" id="pustaka" hidden>
+    <div class="kad">
+      <p class="nota">Senarai ini hanya untuk sesi semasa. Muat turun rakaman sebelum menutup halaman.</p>
+      <div id="senarai"></div>
+    </div>
+  </section>
+  <section class="paparan" id="bantuan" hidden>
+    <div class="kad">
+      <h2>Cara merakam</h2>
+      <ol><li>Pilih sumber dan kualiti di panel tetapan.</li><li>Tekan <b>Mula rakam</b>, kemudian pilih skrin, tetingkap atau tab.</li><li>Tekan <b>Henti</b>, kemudian muat turun video.</li></ol>
+      <h2>Tiada bunyi?</h2>
+      <p>Tandakan pilihan kongsi audio dalam tetingkap pemilihan. Bunyi tab paling boleh diharap.</p>
+      <h2>Pelayar</h2>
+      <p>Guna Chrome atau Edge pada komputer untuk semua ciri.</p>
+    </div>
+  </section>
+</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const senarai = [];
+let tingkapApung, perakam, pangkas, pilihan, strim = [], konteks, cebisan = [], detik = 0, pemasa, url;
+
+const format = s => [s/3600|0, (s%3600)/60|0, s%60]
+  .filter((v,i) => i || v).map(v => String(v).padStart(2,'0')).join(':');
+
+function butang(merakam){
+  document.body.classList.toggle('merakam', merakam);
+  $('mula').disabled = merakam;
+  $('jeda').disabled = $('henti').disabled = !merakam;
+  $('bunyi').disabled = $('mik').disabled = $('kawasan').disabled = $('kualiti').disabled = $('fps').disabled = $('proses').disabled = $('kira').disabled = $('kamera').disabled = merakam;
+  if (!merakam) { $('apung').hidden = true; tingkapApung?.close(); }
+}
+
+function lepaskan(){
+  if (pangkas) { pangkas(); pangkas = null; }
+  strim.forEach(s => s.getTracks().forEach(t => t.stop()));
+  strim = [];
+  if (konteks) { konteks.close(); konteks = null; }
+  clearInterval(pemasa);
+}
+
+function campurAudio(senarai){
+  const audio = senarai.filter(s => s.getAudioTracks().length);
+  if (audio.length < 2) return audio.length ? audio[0].getAudioTracks() : [];
+  konteks = new AudioContext();
+  const keluar = konteks.createMediaStreamDestination();
+  audio.forEach(s => konteks.createMediaStreamSource(new MediaStream(s.getAudioTracks())).connect(keluar));
+  return keluar.stream.getAudioTracks();
+}
+
+// Papar pratonton dan tunggu pengguna menyeret kotak. Pulangkan null jika dibatalkan.
+function pilihKawasan(v, trek){
+  return new Promise(selesai => {
+    const pentas = $('pentas'), kotak = $('kotak');
+    let asal, pecahan;
+    const ukur = () => v.style.aspectRatio = v.videoWidth + '/' + v.videoHeight;
+    v.onloadedmetadata = v.onresize = ukur;
+    const titik = e => {
+      const r = pentas.getBoundingClientRect();
+      return [Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)), Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))];
+    };
+    pentas.onpointerdown = e => {
+      asal = titik(e); pecahan = null; $('sahkan').disabled = true; $('saiz').textContent = '';
+      pentas.setPointerCapture(e.pointerId);
+    };
+    pentas.onpointermove = e => {
+      if (!asal) return;
+      const [x,y] = titik(e);
+      pecahan = {x:Math.min(x,asal[0]), y:Math.min(y,asal[1]), w:Math.abs(x-asal[0]), h:Math.abs(y-asal[1])};
+      Object.assign(kotak.style, {left:pecahan.x*100+'%', top:pecahan.y*100+'%', width:pecahan.w*100+'%', height:pecahan.h*100+'%'});
+      kotak.hidden = false;
+      const w = Math.round(pecahan.w*v.videoWidth), h = Math.round(pecahan.h*v.videoHeight);
+      $('saiz').textContent = w + ' × ' + h + ' px';
+      $('sahkan').disabled = w < 64 || h < 64;
+    };
+    pentas.onpointerup = pentas.onpointercancel = () => asal = null;
+    const tamat = hasil => {
+      pentas.onpointerdown = pentas.onpointermove = pentas.onpointerup = pentas.onpointercancel = null;
+      pentas.classList.remove('pilih'); kotak.hidden = true; $('panel').hidden = true;
+      v.style.aspectRatio = ''; v.onloadedmetadata = v.onresize = null;
+      pilihan = null; selesai(hasil);
+    };
+    pilihan = () => tamat(null);
+    $('sahkan').onclick = () => tamat(pecahan);
+    $('batal').onclick = pilihan;
+    trek.onended = pilihan;
+    pentas.classList.add('pilih'); $('panel').hidden = false;
+    $('sahkan').disabled = true; $('saiz').textContent = '';
+    $('status').textContent = 'Seret pada pratonton untuk menanda kawasan, kemudian tekan "Rakam kawasan ini".';
+  });
+}
+
+// Kira segi empat dalam piksel (nombor genap, diperlukan oleh pengekod video).
+function segiEmpat(p, W, H){
+  const genap = n => Math.floor(n/2)*2;
+  const x = genap(p.x*W), y = genap(p.y*H);
+  return {x, y, width:Math.max(2,genap(Math.min(p.w*W, W-x))), height:Math.max(2,genap(Math.min(p.h*H, H-y)))};
+}
+
+function pangkasTrek(trek, p, video, fps){
+  if (window.MediaStreamTrackProcessor && window.MediaStreamTrackGenerator) {
+    const salinan = trek.clone();
+    const henti = new AbortController();
+    const keluar = new MediaStreamTrackGenerator({kind:'video'});
+    new MediaStreamTrackProcessor({track:salinan}).readable
+      .pipeThrough(new TransformStream({transform(bingkai, c){
+        const baharu = new VideoFrame(bingkai, {visibleRect: segiEmpat(p, bingkai.codedWidth, bingkai.codedHeight)});
+        bingkai.close(); c.enqueue(baharu);
+      }}), {signal:henti.signal})
+      .pipeTo(keluar.writable).catch(() => {});
+    return {trek:keluar, tutup(){ henti.abort(); salinan.stop(); keluar.stop(); }};
+  }
+  // Pelayar lain: lukis pada kanvas. Pemasa dalam Worker tidak diperlahankan apabila tab tersembunyi.
+  const kanvas = document.createElement('canvas');
+  const awal = segiEmpat(p, video.videoWidth, video.videoHeight);
+  kanvas.width = awal.width; kanvas.height = awal.height;
+  const lukisan = kanvas.getContext('2d');
+  const lukis = () => {
+    const r = segiEmpat(p, video.videoWidth, video.videoHeight);
+    lukisan.drawImage(video, r.x, r.y, r.width, r.height, 0, 0, kanvas.width, kanvas.height);
+  };
+  lukis();
+  const alamat = URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),1000/' + fps + ')']));
+  const pekerja = new Worker(alamat);
+  pekerja.onmessage = lukis;
+  const keluar = kanvas.captureStream(fps).getVideoTracks()[0];
+  return {trek:keluar, tutup(){ pekerja.terminate(); URL.revokeObjectURL(alamat); keluar.stop(); }};
+}
+
+// Kiraan 3-2-1. Pulangkan false jika dibatalkan.
+function kiraDetik(trek){
+  return new Promise(selesai => {
+    const d = $('detik');
+    let n = 3;
+    const tamat = ok => { clearInterval(t); d.hidden = true; pilihan = null; selesai(ok); };
+    const t = setInterval(() => { if (--n) d.textContent = n; else tamat(true); }, 1000);
+    pilihan = d.onclick = () => tamat(false);
+    trek.onended = pilihan;
+    d.textContent = n; d.hidden = false;
+    $('status').textContent = 'Bersedia... klik nombor untuk batal.';
+  });
+}
+
+// Gabungkan skrin (atau kawasan dipilih) dengan webcam berbentuk bulat.
+async function gabungKamera(trekSkrin, trekKamera, p, fps){
+  const jadiVideo = async trek => {
+    const el = document.createElement('video');
+    el.muted = true; el.srcObject = new MediaStream([trek]); await el.play();
+    return el;
+  };
+  const skrin = await jadiVideo(trekSkrin), kamera = await jadiVideo(trekKamera);
+  const awal = segiEmpat(p, skrin.videoWidth, skrin.videoHeight);
+  const kanvas = document.createElement('canvas');
+  kanvas.width = awal.width; kanvas.height = awal.height;
+  const lukisan = kanvas.getContext('2d');
+  const moden = !!(window.MediaStreamTrackProcessor && window.MediaStreamTrackGenerator);
+  const henti = new AbortController();
+  const terkini = [null, null], salinan = [];
+  // Dalam Chrome/Edge, baca bingkai terus supaya tidak beku apabila tab tersembunyi.
+  if (moden) [trekSkrin, trekKamera].forEach((trek, i) => {
+    const klon = trek.clone(); salinan.push(klon);
+    new MediaStreamTrackProcessor({track:klon}).readable
+      .pipeTo(new WritableStream({write(f){ terkini[i]?.close(); terkini[i] = f; }}), {signal:henti.signal})
+      .catch(() => {});
+  });
+  const keluar = moden ? new MediaStreamTrackGenerator({kind:'video'}) : kanvas.captureStream(fps).getVideoTracks()[0];
+  const penulis = moden ? keluar.writable.getWriter() : null;
+  const lukis = () => {
+    const s = terkini[0] || skrin, k = terkini[1] || kamera;
+    const r = segiEmpat(p, s.displayWidth || s.videoWidth, s.displayHeight || s.videoHeight);
+    const W = kanvas.width, H = kanvas.height;
+    lukisan.drawImage(s, r.x, r.y, r.width, r.height, 0, 0, W, H);
+    const kw = k.displayWidth || k.videoWidth, kh = k.displayHeight || k.videoHeight;
+    const d = Math.min(W*.22, H*.4), jarak = d*.12, sisi = Math.min(kw, kh);
+    const [ufuk, tegak] = $('penjuru').value.split('-');
+    const x = ufuk === 'kiri' ? jarak : W-d-jarak, y = tegak === 'atas' ? jarak : H-d-jarak;
+    lukisan.save();
+    lukisan.beginPath(); lukisan.arc(x+d/2, y+d/2, d/2, 0, Math.PI*2);
+    lukisan.lineWidth = Math.max(2, d*.04); lukisan.strokeStyle = '#fff'; lukisan.stroke(); lukisan.clip();
+    if (sisi) lukisan.drawImage(k, (kw-sisi)/2, (kh-sisi)/2, sisi, sisi, x, y, d, d);
+    lukisan.restore();
+    if (penulis && penulis.desiredSize > 0) {
+      const f = new VideoFrame(kanvas, {timestamp: Math.round(performance.now()*1000)});
+      penulis.write(f).catch(() => f.close());
+    }
+  };
+  lukis();
+  const alamat = URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),1000/' + fps + ')']));
+  const pekerja = new Worker(alamat);
+  pekerja.onmessage = lukis;
+  return {trek:keluar, tutup(){
+    pekerja.terminate(); URL.revokeObjectURL(alamat); henti.abort();
+    salinan.forEach(t => t.stop()); terkini.forEach(f => f?.close()); keluar.stop();
+  }};
+}
+
+// Tetingkap kecil yang kekal di atas aplikasi lain (Chrome/Edge).
+async function bukaApung(){
+  if (tingkapApung) return;
+  const w = await documentPictureInPicture.requestWindow({width:260, height:110});
+  tingkapApung = w;
+  const d = w.document;
+  d.body.style.cssText = 'margin:0;padding:12px;background:#181b21;color:#fff;font:600 15px system-ui;text-align:center';
+  const masa = d.createElement('div'), jeda = d.createElement('button'), tamat = d.createElement('button');
+  jeda.style.cssText = tamat.style.cssText = 'margin:10px 4px 0;padding:8px 18px;border:0;border-radius:99px;font:inherit;cursor:pointer';
+  tamat.style.background = '#e5484d'; tamat.style.color = '#fff'; tamat.textContent = '■ Henti';
+  const segerak = () => {
+    masa.textContent = (perakam.state === 'paused' ? '❚❚ ' : '● ') + $('masa').textContent;
+    jeda.textContent = $('jeda').textContent;
+  };
+  jeda.onclick = () => { $('jeda').click(); segerak(); };
+  tamat.onclick = henti;
+  d.body.append(masa, jeda, tamat); segerak();
+  const t = setInterval(segerak, 500);
+  w.addEventListener('pagehide', () => { clearInterval(t); tingkapApung = null; });
+}
+
+async function mula(){
+  if ($('mula').disabled) return;
+  if (!navigator.mediaDevices?.getDisplayMedia) {
+    $('status').textContent = 'Pelayar ini tidak menyokong rakaman skrin. Guna Chrome atau Edge pada komputer.';
+    return;
+  }
+  $('mula').disabled = true;
+  let nota = '';
+  try {
+    const fps = Number($('fps').value), proses = $('proses').checked;
+    const audio = {echoCancellation:proses, noiseSuppression:proses, autoGainControl:proses};
+    const skrin = await navigator.mediaDevices.getDisplayMedia({
+      video:{frameRate:{ideal:fps, max:fps}}, audio: $('bunyi').checked && audio});
+    strim.push(skrin);
+    if ($('mik').checked) {
+      try { strim.push(await navigator.mediaDevices.getUserMedia({audio})); }
+      catch { nota = ' Mikrofon tidak dibenarkan, jadi suara anda tidak dirakam.'; }
+    }
+    if ($('bunyi').checked && !skrin.getAudioTracks().length)
+      nota += ' Bunyi sistem/tab tidak dikongsi.';
+
+    $('hasil').replaceChildren();
+    const v = $('video');
+    v.removeAttribute('src'); v.controls = false; v.muted = true; v.srcObject = skrin;
+    await v.play();
+
+    const trekSkrin = skrin.getVideoTracks()[0];
+    const batalkan = () => {
+      lepaskan(); butang(false); v.srcObject = null;
+      $('status').textContent = 'Dibatalkan.';
+    };
+    let trekVideo = trekSkrin, kawasan = null, trekKamera = null;
+    if ($('kamera').checked) {
+      try {
+        const cam = await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640}, height:{ideal:480}}});
+        strim.push(cam); trekKamera = cam.getVideoTracks()[0];
+      } catch { nota += ' Webcam tidak dapat digunakan, jadi ia tidak dirakam.'; }
+    }
+    if ($('kawasan').checked) {
+      kawasan = await pilihKawasan(v, trekSkrin);
+      if (!kawasan) return batalkan();
+    }
+    if (trekKamera) {
+      const hasil = await gabungKamera(trekSkrin, trekKamera, kawasan || {x:0,y:0,w:1,h:1}, fps);
+      pangkas = hasil.tutup; trekVideo = hasil.trek;
+    } else if (kawasan) {
+      // Sumber asal kekal dimainkan di luar paparan (diperlukan oleh laluan kanvas).
+      const sumber = document.createElement('video');
+      sumber.muted = true; sumber.srcObject = skrin; await sumber.play();
+      const hasil = pangkasTrek(trekSkrin, kawasan, sumber, fps);
+      pangkas = hasil.tutup; trekVideo = hasil.trek;
+    }
+    if (trekVideo !== trekSkrin) { v.srcObject = new MediaStream([trekVideo]); v.play(); }
+    if ($('kira').checked && !await kiraDetik(trekSkrin)) return batalkan();
+    if (trekSkrin.readyState === 'ended') throw new Error('Perkongsian skrin telah dihentikan.');
+
+    const gabung = new MediaStream([trekVideo, ...campurAudio(strim)]);
+    const jenis = ['video/mp4;codecs=avc1.64003E,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm']
+      .find(t => MediaRecorder.isTypeSupported(t));
+    perakam = new MediaRecorder(gabung, jenis ? {mimeType:jenis, videoBitsPerSecond:Number($('kualiti').value), audioBitsPerSecond:192_000} : {videoBitsPerSecond:Number($('kualiti').value), audioBitsPerSecond:192_000});
+    cebisan = [];
+    perakam.ondataavailable = e => { if (e.data.size) cebisan.push(e.data); };
+    perakam.onstop = siap;
+    trekSkrin.onended = henti;
+    perakam.start(1000);
+
+    detik = 0; $('masa').textContent = format(0);
+    pemasa = setInterval(() => {
+      if (perakam.state === 'recording') $('masa').textContent = format(++detik);
+    }, 1000);
+    butang(true); $('jeda').textContent = 'Jeda';
+    $('apung').hidden = !window.documentPictureInPicture;
+    $('status').textContent = 'Sedang merakam.' + nota;
+  } catch (e) {
+    lepaskan(); butang(false);
+    $('status').textContent = e.name === 'NotAllowedError'
+      ? 'Rakaman dibatalkan atau tidak dibenarkan.' : 'Tidak dapat mula: ' + e.message;
+  }
+}
+
+function paparan(nama){
+  document.querySelectorAll('.paparan').forEach(e => e.hidden = e.id !== nama);
+  document.querySelectorAll('.nav').forEach(b => {
+    if (b.dataset.paparan === nama) { b.setAttribute('aria-current','page'); $('tajuk').textContent = b.textContent.replace(/^\S+\s|\s\d+$/g,''); }
+    else b.removeAttribute('aria-current');
+  });
+}
+
+function paparSenarai(){
+  $('bil').textContent = senarai.length;
+  const buat = (tag, teks) => { const e = document.createElement(tag); e.textContent = teks; return e; };
+  $('senarai').replaceChildren(...senarai.map(rekod => {
+    const baris = buat('div',''); baris.className = 'rekod';
+    const info = buat('span', rekod.nama);
+    info.append(buat('small', `${rekod.tempoh} · ${rekod.saiz} MB · ${rekod.disimpan ? 'Dimuat turun' : 'Belum dimuat turun'}`));
+    const main = buat('button','Main');
+    main.onclick = () => {
+      if ($('mula').disabled) return; // jangan ganggu rakaman atau pemilihan kawasan
+      const v = $('video');
+      v.srcObject = null; v.muted = false; v.controls = true; v.src = rekod.url;
+      $('hasil').replaceChildren(); paparan('studio'); v.play();
+    };
+    const turun = buat('a','Muat turun'); turun.className = 'dl'; turun.href = rekod.url; turun.download = rekod.nama;
+    turun.onclick = () => { rekod.disimpan = true; setTimeout(paparSenarai); };
+    const buang = buat('button','Padam');
+    buang.onclick = () => {
+      if (!confirm('Padam ' + rekod.nama + '? Tindakan ini tidak boleh dibatalkan.')) return;
+      const v = $('video');
+      if (v.getAttribute('src') === rekod.url) { v.removeAttribute('src'); v.controls = false; v.load(); $('hasil').replaceChildren(); }
+      URL.revokeObjectURL(rekod.url); senarai.splice(senarai.indexOf(rekod), 1); paparSenarai();
+    };
+    baris.append(info, main, turun, buang);
+    return baris;
+  }));
+  if (!senarai.length) $('senarai').append(buat('p','Belum ada rakaman.'));
+}
+
+function henti(){ if (perakam && perakam.state !== 'inactive') perakam.stop(); }
+
+function siap(){
+  lepaskan(); butang(false);
+  const jenis = perakam.mimeType || 'video/webm';
+  const blob = new Blob(cebisan, {type:jenis});
+  url = URL.createObjectURL(blob);
+  const v = $('video');
+  v.srcObject = null; v.muted = false; v.controls = true; v.src = url;
+  const a = document.createElement('a');
+  a.className = 'dl'; a.href = url;
+  a.download = 'rakaman-' + new Date().toLocaleString('sv').replace(/[: ]/g,'-') + (jenis.includes('mp4') ? '.mp4' : '.webm');
+  a.textContent = `Muat turun (${(blob.size/1048576).toFixed(1)} MB)`;
+  $('hasil').replaceChildren(a);
+  const rekod = {nama:a.download, url, saiz:(blob.size/1048576).toFixed(1), tempoh:$('masa').textContent, disimpan:false};
+  a.onclick = () => { rekod.disimpan = true; paparSenarai(); };
+  senarai.unshift(rekod); paparSenarai();
+  $('status').textContent = 'Rakaman siap. Muat turun sebelum menutup halaman ini.';
+}
+
+$('mula').onclick = mula;
+$('henti').onclick = henti;
+$('apung').onclick = () => bukaApung().catch(() => $('status').textContent = 'Kawalan terapung tidak dapat dibuka.');
+$('jeda').onclick = () => {
+  if (perakam.state === 'recording') { perakam.pause(); $('jeda').textContent = 'Sambung'; $('status').textContent = 'Dijeda.'; }
+  else { perakam.resume(); $('jeda').textContent = 'Jeda'; $('status').textContent = 'Sedang merakam.'; }
+};
+addEventListener('beforeunload', e => { if ((perakam && perakam.state !== 'inactive') || senarai.some(r => !r.disimpan)) e.preventDefault(); });
+document.querySelectorAll('.nav').forEach(b => b.onclick = () => paparan(b.dataset.paparan));
+paparSenarai();
+
+$('video').addEventListener('loadeddata', () => $('pentas').classList.add('ada'));
+$('video').addEventListener('emptied', () => $('pentas').classList.remove('ada'));
+</script>
+</body>
+</html>
